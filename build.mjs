@@ -2,7 +2,9 @@ import { build } from 'esbuild';
 import fs from 'node:fs';
 const prod = { 'process.env.NODE_ENV': '"production"' };
 fs.rmSync('dist', { recursive: true, force: true });
-fs.cpSync('public', 'dist', { recursive: true });
+// public/ is optional: Git does not keep empty folders, so a fresh clone may not have it.
+fs.mkdirSync('dist', { recursive: true });
+if (fs.existsSync('public')) fs.cpSync('public', 'dist', { recursive: true });
 await build({ entryPoints: ['src/main.tsx'], bundle: true, minify: true, jsx: 'automatic', define: prod, outfile: 'dist/app.js' });
 await build({ entryPoints: ['src/styles.css'], minify: true, outfile: 'dist/styles.css' });
 await build({ stdin: { contents: "import {renderToString} from 'react-dom/server';import {App} from './App';import {routes,missing} from './routes';export const pages=[...Object.entries(routes),['/404',missing]].map(([path,r])=>({path,title:r.title,desc:r.desc,html:renderToString(<App initial={path}/>)}))", resolveDir: 'src', loader: 'tsx' }, bundle: true, platform: 'node', format: 'cjs', jsx: 'automatic', define: prod, outfile: '.ssr.cjs' });
